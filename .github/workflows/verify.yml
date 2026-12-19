@@ -31,7 +31,7 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
       - name: Install golangci-lint (pinned)
-        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v2.16.0
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
       - name: Run golangci-lint
         run: make lint
 
