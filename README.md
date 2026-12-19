@@ -18,6 +18,7 @@ Go's client.
 
 ```shell
 docker run -it \
+  --cap-add=NET_BIND_SERVICE \
   -e RELAY_DRIVER=mailgun \
   -e RELAY_MAILGUN_API_KEY="<MAILGUN_API_KEY>" \
   -e RELAY_DOMAIN="<domain>" \
@@ -28,6 +29,12 @@ docker run -it \
   -e RELAY_MAX_RECIPIENTS=50 \
   ghcr.io/teran/relay:latest
 ```
+
+The image runs as a **non-root** user (65532). `NET_BIND_SERVICE` is required
+so the non-root process can bind the privileged SMTP port `:25` (and SMTPS
+`:465` when enabled). In Kubernetes, grant the same capability via
+`securityContext.capabilities.add: ["NET_BIND_SERVICE"]` (see
+`examples/k8s/deployment.yaml`).
 
 RELAY_MAILGUN_URL is an API URL:
 

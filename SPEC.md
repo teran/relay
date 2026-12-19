@@ -169,7 +169,7 @@ on the following axes (defects to fix, or intended deviations recorded here):
 | S19/N61        | ❌ open     | `MailgunURL` validated only as URL; add scheme/host allowlist.                                                    |
 | S21/SRV03      | ❌ open     | No rate-limit / parallel-session cap.                                                                             |
 | S26/S16        | ❌ open     | Open relay: no auth, recipients not restricted to `cfg.Domain`.                                                   |
-| S29/N63        | ❌ open     | Image runs as **root** (no `USER`); add `USER` + `cap-drop`.                                                      |
+| S29/N63        | ✅ now      | Image runs as non-root (`USER 65532`); `NET_BIND_SERVICE` granted at runtime to bind :25/:465.                    |
 | TLS MinVersion | ❌ open     | `tls.Config` without `MinVersion`; set TLS1.2.                                                                    |
 | R03/R04        | ❌ open     | Image tags incomplete (`-{commit}` missing; no master image).                                                     |
 | A05 (names)    | ⚠️          | Env names `ADDR`/`METRICS_ADDR`/`LOG_LEVEL` deviate from `LISTEN_ADDR`/`INTERNAL_ADDR`.                           |
