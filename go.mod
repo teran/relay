@@ -1,6 +1,6 @@
 module github.com/teran/relay
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/emersion/go-smtp v0.26.0
