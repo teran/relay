@@ -24,15 +24,15 @@ See `SPEC.md` for the full architecture, security model and conformance codes.
 
 ## Commands (build-system interface — use `make`, never raw commands)
 
-| Target            | Purpose                                        |
-|-------------------|------------------------------------------------|
-| `make build`      | build via goreleaser (outside any Dockerfile)  |
-| `make test`       | `go test -race -cover ./...`                   |
-| `make lint`       | golangci-lint                                  |
-| `make mutation`   | gremlins mutation testing (hard gate)          |
-| `make e2e`        | build-tagged e2e tests (none yet)              |
-| `make container-image` | Docker image from the release artifact     |
-| `make release`    | goreleaser release                             |
+| Target                 | Purpose                                       |
+| ---------------------- | --------------------------------------------- |
+| `make build`           | build via goreleaser (outside any Dockerfile) |
+| `make test`            | `go test -race -cover ./...`                  |
+| `make lint`            | golangci-lint                                 |
+| `make mutation`        | gremlins mutation testing (hard gate)         |
+| `make e2e`             | build-tagged e2e tests (none yet)             |
+| `make container-image` | Docker image from the release artifact        |
+| `make release`         | goreleaser release                            |
 
 ## Conventions
 

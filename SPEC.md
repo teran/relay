@@ -35,7 +35,7 @@ Artefacts & build interface (B01–B06, R07):
 - **Image:** `ghcr.io/teran/relay`, built from the release artifact (B04).
 - **Release:** dedicated release workflow on `v*` tags (B01).
 - **Build interface (R07):** `Makefile` exposes `build / test / lint / mutation /
-  e2e / container-image / release`; CI binds to this interface, never raw
+e2e / container-image / release`; CI binds to this interface, never raw
   commands (N31). Parameterized by `APP_CLASS=server`.
 - **Build metadata (B02):** `main.appVersion` / `main.buildTimestamp` injected
   via goreleaser ldflags.
@@ -151,30 +151,30 @@ build → e2e → release`, R09) binds to the `Makefile` interface (R07/R08).
 This SPEC describes the target contract. The current implementation deviates
 on the following axes (defects to fix, or intended deviations recorded here):
 
-| Code | Status | Item |
-|------|--------|------|
-| A04/N63 | ✅ now | SPEC/AGENTS/Makefile/CODE_OF_CONDUCT created (this change). |
-| D08 | ✅ intended | **LICENSE = MIT** (deliberate deviation from Apache-2.0 default). |
-| D02/D09 | ✅ now | AGENTS + SPEC in English, correct order. |
-| R07/N31 | ✅ now | `Makefile` interface created; **CI still calls raw commands — migrate CI to `make`** (R08). |
-| N01GO/C05/N33 | ❌ open | **`go.mod` uses Go 1.26.0**; pinned latest stable is **1.27.5**. Bump Go + CI `1.26.x → 1.27.x`. |
-| C01/C09 | ❌ open | No coverage gate / authorship declaration. |
-| C02/C08GO | ❌ open | No gremlins mutation hard gate. |
-| C03/N28 | ❌ open | No gitleaks secret scan. |
-| C03GO | ❌ open | No golangci-lint job / `.golangci.yml`. |
-| C05GO/C06GO | ❌ open | No gosec / govulncheck jobs. |
-| C07GO/A03 | ❌ open | No `.go-arch-lint.yml` / enforcement. |
-| L03/L04 | ❌ open | No `LOG_FILENAME` / `LOG_FORMAT`. |
-| L05/S02/N06GO | ❌ open | **Full message body logged** (`smtp/session.go` Logout, `driver/printer/printer.go`); no `secret:true` redaction. |
-| S19/N61 | ❌ open | `MailgunURL` validated only as URL; add scheme/host allowlist. |
-| S21/SRV03 | ❌ open | No rate-limit / parallel-session cap. |
-| S26/S16 | ❌ open | Open relay: no auth, recipients not restricted to `cfg.Domain`. |
-| S29/N63 | ❌ open | Image runs as **root** (no `USER`); add `USER` + `cap-drop`. |
-| TLS MinVersion | ❌ open | `tls.Config` without `MinVersion`; set TLS1.2. |
-| R03/R04 | ❌ open | Image tags incomplete (`-{commit}` missing; no master image). |
-| A05 (names) | ⚠️ | Env names `ADDR`/`METRICS_ADDR`/`LOG_LEVEL` deviate from `LISTEN_ADDR`/`INTERNAL_ADDR`. |
-| O01/O03 | ⚠️ | Metrics OK; pprof/probes and upstream latency/size histograms missing. |
-| X03/P01 | ⚠️ | No explicit outbound HTTP timeout to Mailgun (SDK default). |
+| Code           | Status      | Item                                                                                                              |
+| -------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| A04/N63        | ✅ now      | SPEC/AGENTS/Makefile/CODE_OF_CONDUCT created (this change).                                                       |
+| D08            | ✅ intended | **LICENSE = MIT** (deliberate deviation from Apache-2.0 default).                                                 |
+| D02/D09        | ✅ now      | AGENTS + SPEC in English, correct order.                                                                          |
+| R07/N31        | ✅ now      | `Makefile` interface created; **CI still calls raw commands — migrate CI to `make`** (R08).                       |
+| N01GO/C05/N33  | ❌ open     | **`go.mod` uses Go 1.26.0**; pinned latest stable is **1.27.5**. Bump Go + CI `1.26.x → 1.27.x`.                  |
+| C01/C09        | ❌ open     | No coverage gate / authorship declaration.                                                                        |
+| C02/C08GO      | ❌ open     | No gremlins mutation hard gate.                                                                                   |
+| C03/N28        | ❌ open     | No gitleaks secret scan.                                                                                          |
+| C03GO          | ❌ open     | No golangci-lint job / `.golangci.yml`.                                                                           |
+| C05GO/C06GO    | ❌ open     | No gosec / govulncheck jobs.                                                                                      |
+| C07GO/A03      | ❌ open     | No `.go-arch-lint.yml` / enforcement.                                                                             |
+| L03/L04        | ❌ open     | No `LOG_FILENAME` / `LOG_FORMAT`.                                                                                 |
+| L05/S02/N06GO  | ❌ open     | **Full message body logged** (`smtp/session.go` Logout, `driver/printer/printer.go`); no `secret:true` redaction. |
+| S19/N61        | ❌ open     | `MailgunURL` validated only as URL; add scheme/host allowlist.                                                    |
+| S21/SRV03      | ❌ open     | No rate-limit / parallel-session cap.                                                                             |
+| S26/S16        | ❌ open     | Open relay: no auth, recipients not restricted to `cfg.Domain`.                                                   |
+| S29/N63        | ❌ open     | Image runs as **root** (no `USER`); add `USER` + `cap-drop`.                                                      |
+| TLS MinVersion | ❌ open     | `tls.Config` without `MinVersion`; set TLS1.2.                                                                    |
+| R03/R04        | ❌ open     | Image tags incomplete (`-{commit}` missing; no master image).                                                     |
+| A05 (names)    | ⚠️          | Env names `ADDR`/`METRICS_ADDR`/`LOG_LEVEL` deviate from `LISTEN_ADDR`/`INTERNAL_ADDR`.                           |
+| O01/O03        | ⚠️          | Metrics OK; pprof/probes and upstream latency/size histograms missing.                                            |
+| X03/P01        | ⚠️          | No explicit outbound HTTP timeout to Mailgun (SDK default).                                                       |
 
 **Conformant (strong points):** build outside Dockerfile (C06/B04), hadolint
 (C08), hermetic tests (T03), `master` default branch (R02), separate metrics
