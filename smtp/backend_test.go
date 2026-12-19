@@ -23,7 +23,7 @@ func TestBackend(t *testing.T) {
 
 	l := newLocalListener()
 
-	be := NewBackend(context.Background(), driverMock)
+	be := NewBackend(driverMock)
 	s := smtp.NewServer(be)
 	s.AllowInsecureAuth = true
 
@@ -48,7 +48,7 @@ func TestBackendEmptyMessage(t *testing.T) {
 
 	l := newLocalListener()
 
-	be := NewBackend(context.Background(), driverMock)
+	be := NewBackend(driverMock)
 	s := smtp.NewServer(be)
 	s.AllowInsecureAuth = true
 
@@ -66,10 +66,12 @@ func TestBackendEmptyMessage(t *testing.T) {
 }
 
 func newLocalListener() net.Listener {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	lc := net.ListenConfig{}
+	l, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		panic(err)
 	}
+
 	return l
 }
 

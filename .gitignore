@@ -24,3 +24,6 @@ go.work.sum
 # Build binaries
 /anycastd
 /dist/
+
+# Locally-installed tool binaries (gitleaks, go-arch-lint, etc.)
+/.tools-bin/

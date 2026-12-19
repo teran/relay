@@ -18,14 +18,12 @@ type session struct {
 	to   []string
 	body []byte
 
-	ctx context.Context
-	d   driver.Driver
+	d driver.Driver
 }
 
-func newSession(ctx context.Context, d driver.Driver) smtp.Session {
+func newSession(d driver.Driver) *session {
 	return &session{
-		ctx: ctx,
-		d:   d,
+		d: d,
 	}
 }
 
@@ -42,13 +40,15 @@ func (s *session) Logout() error {
 	return nil
 }
 
-func (s *session) Mail(from string, opts *smtp.MailOptions) error {
+func (s *session) Mail(from string, _ *smtp.MailOptions) error {
 	s.from = from
+
 	return nil
 }
 
-func (s *session) Rcpt(to string, opts *smtp.RcptOptions) error {
+func (s *session) Rcpt(to string, _ *smtp.RcptOptions) error {
 	s.to = append(s.to, to)
+
 	return nil
 }
 
@@ -62,7 +62,8 @@ func (s *session) Data(r io.Reader) error {
 
 	if s.from != "" && len(s.to) > 0 && len(s.body) > 0 {
 		log.Infof("Sending message to: %#v", s.to)
-		return s.d.Send(s.ctx, s.from, s.to, bytes.NewReader(s.body))
+
+		return s.d.Send(context.Background(), s.from, s.to, bytes.NewReader(s.body))
 	}
 
 	log.Info("No data provided: nothing to send")

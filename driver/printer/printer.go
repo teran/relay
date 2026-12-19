@@ -1,3 +1,5 @@
+// Package printer implements a debug driver that logs the message instead of
+// sending it.
 package printer
 
 import (
@@ -12,11 +14,12 @@ var _ driver.Driver = (*printer)(nil)
 
 type printer struct{}
 
-func New() driver.Driver {
+// New creates a printer driver.
+func New() *printer {
 	return &printer{}
 }
 
-func (u *printer) Send(ctx context.Context, from string, to []string, r io.Reader) error {
+func (u *printer) Send(_ context.Context, from string, to []string, r io.Reader) error {
 	message, err := io.ReadAll(r)
 	if err != nil {
 		return err
