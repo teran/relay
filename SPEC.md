@@ -157,7 +157,7 @@ on the following axes (defects to fix, or intended deviations recorded here):
 | D08            | ✅ intended | **LICENSE = MIT** (deliberate deviation from Apache-2.0 default).                                                 |
 | D02/D09        | ✅ now      | AGENTS + SPEC in English, correct order.                                                                          |
 | R07/N31        | ✅ now      | `Makefile` interface created; **CI still calls raw commands — migrate CI to `make`** (R08).                       |
-| N01GO/C05/N33  | ❌ open     | **`go.mod` uses Go 1.26.0**; pinned latest stable is **1.27.5**. Bump Go + CI `1.26.x → 1.27.x`.                  |
+| N01GO/C05/N33  | ✅ now      | `go.mod` pinned to **Go 1.27.5** (latest stable); CI `1.27.x`.                                                     |
 | C01/C09        | ❌ open     | No coverage gate / authorship declaration.                                                                        |
 | C02/C08GO      | ❌ open     | No gremlins mutation hard gate.                                                                                   |
 | C03/N28        | ❌ open     | No gitleaks secret scan.                                                                                          |
