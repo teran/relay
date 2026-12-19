@@ -12,7 +12,85 @@ on:
       - edited
       - synchronize
 
+env:
+  GO_VERSION: "1.27"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # ===================== Stage 1 · Linters & security =====================
+  lint:
+    name: lint (golangci-lint, C03GO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install golangci-lint (pinned)
+        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v2.16.0
+      - name: Run golangci-lint
+        run: make lint
+
+  lint-arch:
+    name: lint-arch (go-arch-lint, C07GO/A03)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install go-arch-lint (pinned)
+        run: go install github.com/fe3dback/go-arch-lint@v1.19.3
+      - name: Run go-arch-lint
+        run: make lint-arch
+
+  sast:
+    name: sast (gosec, C05GO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install gosec (pinned)
+        run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+      - name: Run gosec
+        run: make sast
+
+  vuln:
+    name: vuln (govulncheck, C06GO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install govulncheck (pinned)
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: Run govulncheck
+        run: make vuln
+
+  gitleaks:
+    name: gitleaks (secret scan over git history, C03)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (pinned)
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.21.2
+          sudo mv "$(go env GOPATH)/bin/gitleaks" /usr/local/bin/
+      - name: Scan full git history
+        run: gitleaks detect --source . --redact --verbose
+
   hadolint:
     runs-on: ubuntu-latest
     steps:
@@ -27,19 +105,47 @@ jobs:
       - uses: actions/checkout@v6
       - uses: articulate/actions-markdownlint@v1
 
-  unittests:
+  # ===================== Stage 2 · Tests =====================
+  test:
+    name: "test (make test: -race + coverage profile)"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.27.x'
-      - name: Install dependencies
-        run: go mod download
-      - name: Test with the Go CLI
-        run: go test ./...
+          go-version: ${{ env.GO_VERSION }}
+      - name: Run tests
+        run: make test
 
+  coverage:
+    name: "coverage (total package coverage, C01/C09)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Run coverage gate
+        run: make coverage
+
+  # ===================== Stage 3 · Mutation (hard gate, C08GO) ============
+  mutation:
+    name: mutation (gremlins, C08GO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Install gremlins (pinned)
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.9.1
+      - name: Run mutation gate
+        run: make mutation
+
+  # ===================== Stage 4 · Build =====================
   build:
     runs-on: ubuntu-latest
     steps:
@@ -47,9 +153,9 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.27.x'
+          go-version: ${{ env.GO_VERSION }}
       - name: Install dependencies
-        run: go mod download
+        run: make deps
       - name: Build project against .goreleaser.yaml
         uses: goreleaser/goreleaser-action@v6
         with:

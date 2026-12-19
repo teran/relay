@@ -1,3 +1,4 @@
+// Package mailgun implements the Mailgun driver adapter.
 package mailgun
 
 import (
@@ -13,27 +14,30 @@ import (
 
 var _ driver.Driver = (*mailgun)(nil)
 
-type MailgunImpl interface {
+// Impl abstracts the Mailgun client surface used by the adapter.
+type Impl interface {
 	NewMIMEMessage(body io.ReadCloser, to ...string) *mg.Message
 	Send(ctx context.Context, m *mg.Message) (string, string, error)
 }
 
 type mailgun struct {
-	client MailgunImpl
+	client Impl
 }
 
-func New(client MailgunImpl) driver.Driver {
+// New creates a Mailgun driver backed by the given client.
+func New(client Impl) *mailgun {
 	return &mailgun{
 		client: client,
 	}
 }
 
-func (u *mailgun) Send(ctx context.Context, from string, to []string, r io.Reader) error {
+func (u *mailgun) Send(ctx context.Context, _ string, to []string, r io.Reader) error {
 	message := u.client.NewMIMEMessage(io.NopCloser(r))
 	for _, recipient := range to {
 		err := message.AddRecipient(recipient)
-		if (err != nil) {
+		if err != nil {
 			mgMessagesCount.WithLabelValues("failed").Inc()
+
 			return errors.Wrap(err, "error adding recipient")
 		}
 	}
@@ -48,9 +52,11 @@ func (u *mailgun) Send(ctx context.Context, from string, to []string, r io.Reade
 
 	if err != nil {
 		mgMessagesCount.WithLabelValues("failed").Inc()
+
 		return errors.Wrap(err, "error sending mail")
 	}
 
 	mgMessagesCount.WithLabelValues("success").Inc()
+
 	return nil
 }

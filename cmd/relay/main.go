@@ -1,7 +1,7 @@
+// Command relay is an SMTP relay that forwards messages to an HTTP driver.
 package main
 
 import (
-	"context"
 	"crypto/tls"
 	"net/http"
 	"time"
@@ -26,6 +26,10 @@ var (
 	appVersion     = "n/a (dev build)"
 	buildTimestamp = "undefined"
 )
+
+// serverTimeout is the read/write timeout applied to the SMTP and metrics
+// servers.
+const serverTimeout = 10 * time.Second
 
 type config struct {
 	LogLevel          log.Level `envconfig:"LOG_LEVEL" default:"INFO"`
@@ -57,6 +61,14 @@ func (c config) Validate() error {
 }
 
 func main() {
+	cfg := loadConfig()
+	setupLogging(cfg)
+	run(cfg)
+}
+
+// loadConfig reads and validates the configuration from the environment,
+// panicking if the environment is incomplete or invalid.
+func loadConfig() config {
 	var cfg config
 	envconfig.MustProcess("RELAY", &cfg)
 
@@ -64,8 +76,12 @@ func main() {
 		panic(err)
 	}
 
-	ctx := context.Background()
+	return cfg
+}
 
+// setupLogging applies the configured log level and format and logs the
+// startup banner.
+func setupLogging(cfg config) {
 	log.SetLevel(cfg.LogLevel)
 
 	switch cfg.LogFormat {
@@ -81,56 +97,35 @@ func main() {
 		"app_version":     appVersion,
 		"build_timestamp": buildTimestamp,
 	}).Infof("initializing application")
+}
 
+// run wires the driver, backend and servers and serves until a listener or
+// the metrics server fails.
+func run(cfg config) {
 	dr, err := newDriver(cfg)
 	if err != nil {
 		panic(err)
 	}
 
-	be := smtpWrapper.NewBackend(ctx, dr)
+	be := smtpWrapper.NewBackend(dr)
 
-	g, _ := errgroup.WithContext(ctx)
-
-	log.WithFields(log.Fields{
-		"addr":   cfg.Addr,
-		"domain": cfg.Domain,
-	}).Trace("initializing SMTP server ...")
-
-	s, err := newServer(cfg, be)
-	if err != nil {
-		panic(err)
-	}
-
-	g.Go(func() error {
-		return s.ListenAndServe()
-	})
+	var g errgroup.Group
+	startServer(&g, cfg, be)
 
 	if cfg.EnableTLS {
-		log.WithFields(log.Fields{
-			"addr":   cfg.TLSAddr,
-			"domain": cfg.Domain,
-		}).Trace("initializing SMTPS server ...")
-
-		ts, err := newTLSServer(cfg, be)
-		if err != nil {
-			panic(err)
-		}
-
-		g.Go(func() error {
-			return ts.ListenAndServeTLS()
-		})
+		startTLSServer(&g, cfg, be)
 	}
 
-	g.Go(func() error {
-		http.Handle("/metrics", promhttp.Handler())
-		return http.ListenAndServe(cfg.MetricsAddr, nil)
-	})
+	startMetricsServer(&g, cfg.MetricsAddr)
 
 	if err := g.Wait(); err != nil {
 		panic(err)
 	}
 }
 
+// newDriver returns the configured outbound driver. It must return the
+// driver.Driver interface because it selects between the mailgun and printer
+// adapters, which are distinct concrete types.
 func newDriver(cfg config) (driver.Driver, error) {
 	log.Tracef("mailing driver `%s` requested ...", cfg.Driver)
 
@@ -147,6 +142,44 @@ func newDriver(cfg config) (driver.Driver, error) {
 	}
 }
 
+func startServer(g *errgroup.Group, cfg config, be smtp.Backend) {
+	s, err := newServer(cfg, be)
+	if err != nil {
+		panic(err)
+	}
+
+	log.WithFields(log.Fields{
+		"addr":   cfg.Addr,
+		"domain": cfg.Domain,
+	}).Trace("initializing SMTP server ...")
+
+	g.Go(func() error {
+		return s.ListenAndServe()
+	})
+}
+
+func startTLSServer(g *errgroup.Group, cfg config, be smtp.Backend) {
+	ts, err := newTLSServer(cfg, be)
+	if err != nil {
+		panic(err)
+	}
+
+	log.WithFields(log.Fields{
+		"addr":   cfg.TLSAddr,
+		"domain": cfg.Domain,
+	}).Trace("initializing SMTPS server ...")
+
+	g.Go(func() error {
+		return ts.ListenAndServeTLS()
+	})
+}
+
+func startMetricsServer(g *errgroup.Group, addr string) {
+	g.Go(func() error {
+		return newMetricsServer(addr).ListenAndServe()
+	})
+}
+
 func newServer(cfg config, be smtp.Backend) (*smtp.Server, error) {
 	s := smtp.NewServer(be)
 
@@ -155,10 +188,18 @@ func newServer(cfg config, be smtp.Backend) (*smtp.Server, error) {
 	s.MaxMessageBytes = cfg.MaxMessageBytes
 	s.MaxRecipients = cfg.MaxRecipients
 	s.AllowInsecureAuth = cfg.AllowInsecureAuth
-	s.WriteTimeout = 10 * time.Second
-	s.ReadTimeout = 10 * time.Second
+	s.WriteTimeout = serverTimeout
+	s.ReadTimeout = serverTimeout
 
 	return s, nil
+}
+
+func newMetricsServer(addr string) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           promhttp.Handler(),
+		ReadHeaderTimeout: serverTimeout,
+	}
 }
 
 func newTLSServer(cfg config, be smtp.Backend) (*smtp.Server, error) {

@@ -1,0 +1,59 @@
+# go-arch-lint dependency rules (C07GO / A03).
+# Docs: https://github.com/fe3dback/go-arch-lint
+#
+# Actual layout of this repository (relay):
+#   cmd/relay            — composition root (env config, wiring, servers)
+#   driver               — driver.Driver interface + mock
+#   driver/mailgun       — Mailgun driver adapter
+#   driver/printer       — debug "printer" driver adapter
+#   smtp                 — go-smtp Backend/Session that buffers + calls driver
+#
+# Encoded dependency edges (layered, A01):
+#   1. cmd/relay -> driver, driver/*     (wires the concrete driver)
+#   2. cmd/relay -> smtp                 (composition root builds the SMTP server)
+#   3. smtp      -> driver               (session calls the driver)
+#   4. driver/*  -> driver               (adapters implement the Driver interface)
+#   5. driver    -> (nothing)            (leaf; no entry in `deps` => no outward deps)
+#
+# Run locally:  go-arch-lint check
+# Run in CI:    see .github/workflows/verify.yml, arch job -> `make lint-arch`
+
+version: 3
+workdir: .
+
+allow:
+  depOnAnyVendor: true
+
+excludeFiles:
+  - "^.*_test\\.go$"
+
+components:
+  cmd:
+    in: ./cmd/**
+  driver:
+    in: ./driver
+  mailgun:
+    in: ./driver/mailgun/**
+  printer:
+    in: ./driver/printer/**
+  smtp:
+    in: ./smtp/**
+
+deps:
+  cmd:
+    mayDependOn:
+      - driver
+      - mailgun
+      - printer
+      - smtp
+  smtp:
+    mayDependOn:
+      - driver
+  mailgun:
+    mayDependOn:
+      - driver
+  printer:
+    mayDependOn:
+      - driver
+  # driver is the innermost layer: no entry in `deps` => no allowed outward
+  # dependencies (a leaf).
