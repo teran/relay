@@ -29,6 +29,7 @@ var (
 
 type config struct {
 	LogLevel          log.Level `envconfig:"LOG_LEVEL" default:"INFO"`
+	LogFormat         string    `envconfig:"LOG_FORMAT" default:"text"`
 	Addr              string    `envconfig:"ADDR" default:":25"`
 	EnableTLS         bool      `envconfig:"ENABLE_TLS" default:"false"`
 	TLSAddr           string    `envconfig:"TLS_ADDR" default:":465"`
@@ -48,6 +49,7 @@ type config struct {
 func (c config) Validate() error {
 	return validation.ValidateStruct(&c,
 		validation.Field(&c.Driver, validation.Required, validation.In("mailgun", "printer")),
+		validation.Field(&c.LogFormat, validation.In("text", "json")),
 		validation.Field(&c.Domain, validation.Required, is.Domain),
 		validation.Field(&c.MailgunAPIKey, validation.When(c.Driver == "mailgun", validation.Required)),
 		validation.Field(&c.MailgunURL, validation.When(c.Driver == "mailgun", validation.Required, is.URL)),
@@ -66,9 +68,14 @@ func main() {
 
 	log.SetLevel(cfg.LogLevel)
 
-	lf := new(log.TextFormatter)
-	lf.FullTimestamp = true
-	log.SetFormatter(lf)
+	switch cfg.LogFormat {
+	case "json":
+		log.SetFormatter(&log.JSONFormatter{})
+	default:
+		lf := new(log.TextFormatter)
+		lf.FullTimestamp = true
+		log.SetFormatter(lf)
+	}
 
 	log.WithFields(log.Fields{
 		"app_version":     appVersion,

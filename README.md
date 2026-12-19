@@ -27,8 +27,13 @@ docker run -it \
   -e RELAY_MAX_IDLE_SECONDS=300 \
   -e RELAY_MAX_MESSAGE_BYTES=1048576 \
   -e RELAY_MAX_RECIPIENTS=50 \
+  -e RELAY_LOG_FORMAT=json \
   ghcr.io/teran/relay:latest
 ```
+
+`RELAY_LOG_FORMAT` selects the log output format (`text` default, or `json`).
+The relay is a 12-factor server and logs **only to STDOUT** — there is no
+`LOG_FILENAME`/file-logging option.
 
 The image runs as a **non-root** user (65532). `NET_BIND_SERVICE` is required
 so the non-root process can bind the privileged SMTP port `:25` (and SMTPS

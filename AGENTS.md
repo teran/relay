@@ -39,6 +39,8 @@ See `SPEC.md` for the full architecture, security model and conformance codes.
 - Go, structured logging with **logrus**.
 - **Config**: typed struct in `cmd/relay/main.go`, read once from env at the
   composition root and validated there. Never read env/flags in business logic.
+  Logging is 12-factor: STDOUT only, `LOG_FORMAT=text|json` selects the
+  format (no `LOG_FILENAME`).
 - **No secrets / PII in logs**: do not log full message bodies at debug/info.
   The Mailgun API key must never appear in output.
 - **Tests are hermetic** (T03): local listeners + mocks; no live network or

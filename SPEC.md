@@ -164,7 +164,8 @@ on the following axes (defects to fix, or intended deviations recorded here):
 | C03GO          | ❌ open     | No golangci-lint job / `.golangci.yml`.                                                                           |
 | C05GO/C06GO    | ❌ open     | No gosec / govulncheck jobs.                                                                                      |
 | C07GO/A03      | ❌ open     | No `.go-arch-lint.yml` / enforcement.                                                                             |
-| L03/L04        | ❌ open     | No `LOG_FILENAME` / `LOG_FORMAT`.                                                                                 |
+| L03            | ✅ intended | `LOG_FILENAME` deliberately omitted — 12-factor server, logs to STDOUT only (per decision).                       |
+| L04            | ✅ now      | `LOG_FORMAT=text\|json` added (logrus formatter switch).                                                          |
 | L05/S02/N06GO  | ❌ open     | **Full message body logged** (`smtp/session.go` Logout, `driver/printer/printer.go`); no `secret:true` redaction. |
 | S19/N61        | ❌ open     | `MailgunURL` validated only as URL; add scheme/host allowlist.                                                    |
 | S21/SRV03      | ❌ open     | No rate-limit / parallel-session cap.                                                                             |
