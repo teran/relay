@@ -165,7 +165,7 @@ on the following axes (defects to fix, or intended deviations recorded here):
 | C01/C09        | ✅ now      | Coverage gate implemented (`make coverage`, 85% threshold, wired to CI); authorship declared in §10 (C09).        |
 | C02/C08GO      | ✅ now      | Mutation hard gate implemented: gremlins 80/80 (C08GO) in CI.                                                      |
 | C03/N28        | ✅ now      | gitleaks secret scan over full git history (C03), dedicated CI job.                                                |
-| C03GO          | ✅ now      | golangci-lint v2 strict set (` .golangci.yml`), CI lint job.                                                       |
+| C03GO          | ✅ now      | golangci-lint v2 strict set (`.golangci.yml`), CI lint job.                                                         |
 | C05GO/C06GO    | ✅ now      | gosec (sast) + govulncheck (vuln) CI jobs.                                                                         |
 | C07GO/A03      | ✅ now      | `.go-arch-lint.yml` authored; go-arch-lint enforced in CI (lint-arch).                                             |
 | L03            | ✅ intended | `LOG_FILENAME` deliberately omitted — 12-factor server, logs to STDOUT only (per decision).                       |
