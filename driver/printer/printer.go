@@ -15,7 +15,7 @@ var _ driver.Driver = (*printer)(nil)
 type printer struct{}
 
 // New creates a printer driver.
-func New() *printer {
+func New() driver.Driver {
 	return &printer{}
 }
 
