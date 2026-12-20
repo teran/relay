@@ -8,20 +8,19 @@ import (
 	"github.com/teran/relay/driver"
 )
 
-// Backend is the go-smtp backend interface.
-type Backend = smtp.Backend
-
 // compile-time assertion that the concrete backend satisfies the go-smtp
 // Backend interface.
-var _ Backend = (*backend)(nil)
+var _ smtp.Backend = (*Backend)(nil)
 
-type backend struct {
+// Backend is a go-smtp backend that buffers messages and forwards them to the
+// driver.
+type Backend struct {
 	d driver.Driver
 }
 
 // NewBackend creates an SMTP backend that forwards messages to the driver.
-func NewBackend(d driver.Driver) *backend {
-	return &backend{
+func NewBackend(d driver.Driver) *Backend {
+	return &Backend{
 		d: d,
 	}
 }
@@ -29,6 +28,6 @@ func NewBackend(d driver.Driver) *backend {
 // NewSession returns a new session that buffers a message and forwards it to
 // the driver. It must return smtp.Session to satisfy the go-smtp Backend
 // interface (the signature is fixed by the upstream interface).
-func (b *backend) NewSession(_ *smtp.Conn) (smtp.Session, error) {
+func (b *Backend) NewSession(_ *smtp.Conn) (smtp.Session, error) {
 	return newSession(b.d), nil
 }

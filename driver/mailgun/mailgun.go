@@ -25,7 +25,7 @@ type mailgun struct {
 }
 
 // New creates a Mailgun driver backed by the given client.
-func New(client Impl) *mailgun {
+func New(client Impl) driver.Driver {
 	return &mailgun{
 		client: client,
 	}
